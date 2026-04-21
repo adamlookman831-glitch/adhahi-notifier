@@ -13,12 +13,10 @@ const CHAT_ID = process.env.CHAT_ID;
 const API_URL = process.env.API_URL;
 const TARGET_WILAYA = process.env.TARGET_WILAYA;
 
-// Axios with timeout
 const axiosInstance = axios.create({
-  timeout: 10000,
+  timeout: 60000,
 });
 
-// State
 let lastStatus = null;
 
 // Fetch data
