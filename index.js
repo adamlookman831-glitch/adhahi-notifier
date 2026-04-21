@@ -1,34 +1,47 @@
 require("dotenv").config();
 const axios = require("axios");
 const cron = require("node-cron");
+const express = require("express");
 
-// ENV variables
+// Express (for Render)
+const app = express();
+const PORT = process.env.PORT || 3000;
+
+// ENV
 const BOT_TOKEN = process.env.BOT_TOKEN;
 const CHAT_ID = process.env.CHAT_ID;
 const API_URL = process.env.API_URL;
 const TARGET_WILAYA = process.env.TARGET_WILAYA;
 
-// State to avoid duplicate alerts
+// Axios with timeout
+const axiosInstance = axios.create({
+  timeout: 10000,
+});
+
+// State
 let lastStatus = null;
 
+// Fetch data
 async function fetchWilayas() {
   try {
-    const { data } = await axios.get(API_URL);
+    const { data } = await axiosInstance.get(API_URL);
     return data;
   } catch (error) {
-    console.error("❌ API Error:", error.message);
+    console.error("❌ API Error:", error.code || error.message);
     return null;
   }
 }
 
+// Send Telegram
 async function sendTelegramMessage(message) {
   try {
-    const url = `https://api.telegram.org/bot${BOT_TOKEN}/sendMessage`;
-
-    await axios.post(url, {
-      chat_id: CHAT_ID,
-      text: message,
-    });
+    await axios.post(
+      `https://api.telegram.org/bot${BOT_TOKEN}/sendMessage`,
+      {
+        chat_id: CHAT_ID,
+        text: message,
+      }
+    );
 
     console.log("✅ Telegram message sent");
   } catch (error) {
@@ -36,6 +49,7 @@ async function sendTelegramMessage(message) {
   }
 }
 
+// Check logic
 async function checkAvailability() {
   console.log("🔍 Checking wilaya...");
 
@@ -55,7 +69,6 @@ async function checkAvailability() {
     `➡️ ${wilaya.wilayaNameFr} (${wilaya.wilayaCode}) = ${wilaya.available}`
   );
 
-  // Notify only when status changes to TRUE
   if (wilaya.available === true && lastStatus !== true) {
     await sendTelegramMessage(
       `🚨 AVAILABLE!\nWilaya: ${wilaya.wilayaNameFr} (${wilaya.wilayaCode})`
@@ -65,8 +78,17 @@ async function checkAvailability() {
   lastStatus = wilaya.available;
 }
 
-// Run every 30 seconds
-cron.schedule("*/30 * * * * *", checkAvailability);
+// Cron every 15 min
+cron.schedule("*/15 * * * *", checkAvailability);
 
-// Run immediately on start
+// Run once at start
 checkAvailability();
+
+// Express route
+app.get("/", (req, res) => {
+  res.send("Bot is running...");
+});
+
+app.listen(PORT, () => {
+  console.log(`🚀 Server running on port ${PORT}`);
+});
