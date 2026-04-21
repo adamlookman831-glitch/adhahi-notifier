@@ -10,8 +10,8 @@ const PORT = process.env.PORT || 3000;
 // ENV
 const BOT_TOKEN = process.env.BOT_TOKEN;
 const CHAT_ID = process.env.CHAT_ID;
-const API_URL = process.env.API_URL;
-const TARGET_WILAYA = process.env.TARGET_WILAYA;
+const API_URL = "https://adhahi.dz/api/v1/public/wilaya-quotas";
+const TARGET_WILAYA = "40";
 
 const axiosInstance = axios.create({
   timeout: 60000,
